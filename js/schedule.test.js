@@ -60,7 +60,7 @@ import { planAsSheet, planAsText, planDays } from './mealexport.js';
 import { DEFAULT_REMINDERS, dueMeals, mealReminderText, normalizeReminders, normalizeSent, waterDue, waterReminderText } from './reminders.js';
 import { crc32, sheetToXlsx, zipStored } from './xlsx.js';
 import { shrunkSize, unusedPhotoIds, validatePhotoFile } from './mealphoto.js';
-import { FEELING_SCORES, feelingTrend, trendDirection, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
+import { FEELING_SCORES, feelingByType, feelingTrend, trendDirection, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
 import { isStrayClick } from './confirm.js';
 import {
   addTemplateToDays,
@@ -2193,6 +2193,31 @@ test('the backup file name is safe whatever the profile is called', () => {
   equal(backupFileName('Jenna Song', '2026-11-28'), 'en-garde-backup-jenna-song-2026-11-28.json');
   equal(backupFileName('../../Zoë <b>', '2026-11-28'), 'en-garde-backup-zo-b-2026-11-28.json');
   equal(backupFileName('???', '2026-11-28'), 'en-garde-backup-2026-11-28.json');
+});
+
+test('feeling by session type averages each type and lists the best feeling first', () => {
+  const sessions = [{ id: 'a', type: 'bout' }, { id: 'b', type: 'footwork' }];
+  const entries = [
+    { date: '2026-11-10', feeling: 'sharp', sessionId: 'b' },
+    { date: '2026-11-11', feeling: 'tired', sessionId: 'a' },
+    { date: '2026-11-12', feeling: 'rough', sessionId: 'a' },
+  ];
+  equal(feelingByType(entries, sessions, '2026-11-18', 30), [
+    { type: 'footwork', average: 4, count: 1, counts: { sharp: 1, steady: 0, tired: 0, rough: 0 } },
+    { type: 'bout', average: 1.5, count: 2, counts: { sharp: 0, steady: 0, tired: 1, rough: 1 } },
+  ]);
+});
+
+test('feeling by session type leaves out general entries, removed sessions and old entries', () => {
+  const sessions = [{ id: 'a', type: 'bout' }];
+  const entries = [
+    { date: '2026-11-10', feeling: 'sharp', sessionId: '' },
+    { date: '2026-11-10', feeling: 'sharp', sessionId: 'gone' },
+    { date: '2026-09-01', feeling: 'sharp', sessionId: 'a' },
+    { date: '2026-11-10', feeling: 'nonsense', sessionId: 'a' },
+  ];
+  equal(feelingByType(entries, sessions, '2026-11-18', 30), []);
+  equal(feelingByType([], undefined, '2026-11-18', 30), []);
 });
 
 const failures = results.filter((r) => r.error);

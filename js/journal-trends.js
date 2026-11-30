@@ -1,9 +1,10 @@
 import { el } from './dom.js';
-import { FEELINGS, FEELING_SCORES, feelingTrend, trendDirection } from './journal.js';
-import { parseIso, toIso } from './schedule.js';
+import { FEELINGS, FEELING_SCORES, feelingByType, feelingTrend, trendDirection } from './journal.js';
+import { SESSION_TYPES, parseIso, toIso } from './schedule.js';
 
 // The Trends view of the Journal: a line of how you felt in your entries over the last 30 or 90
-// days, with a short sentence about which way it is heading. It is drawn again whenever the
+// days, with a short sentence about which way it is heading, and beside it how you felt in each
+// kind of session. It is drawn again whenever the
 // journal is, so it follows new, edited and deleted entries.
 
 export const TREND_RANGES = [{ days: 30, label: '30 days' }, { days: 90, label: '90 days' }];
@@ -33,8 +34,8 @@ const DIRECTION_TEXT = {
 
 const shortDate = (iso) => parseIso(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-// Fills `box` with the chart for the last `days` days ending on `todayIso`.
-export function renderTrends(box, entries, todayIso, days) {
+// Fills `box` with the charts for the last `days` days ending on `todayIso`.
+export function renderTrends(box, entries, sessions, todayIso, days) {
   const points = feelingTrend(entries, todayIso, days);
   box.replaceChildren();
   if (points.length === 0) {
@@ -77,18 +78,52 @@ export function renderTrends(box, entries, todayIso, days) {
     dot.append(svgEl('title', {}, shortDate(point.date) + ': ' + describeScore(point.score)));
     chart.append(dot);
   }
-  box.append(chart);
-
   const direction = trendDirection(points);
-  box.append(el('p', {
+  const line = el('div', { class: 'trend-panel' }, el('h3', { class: 'trend-heading', text: 'How you felt over time' }), chart, el('p', {
     class: 'trend-summary',
     text: direction ? DIRECTION_TEXT[direction] : 'Write a few more entries and the direction of your trend will show here.',
   }));
+  box.append(el('div', { class: 'trend-layout' }, line, byTypePanel(feelingByType(entries, sessions, todayIso, days), days)));
+}
+
+// "By session type": for each kind of session you wrote about, one bar split into how often you
+// felt Sharp, Steady, Tired or Rough, so you can see how your feelings varied.
+function byTypePanel(rows, days) {
+  const panel = el('div', { class: 'trend-panel' }, el('h3', { class: 'trend-heading', text: 'How you feel by session type' }));
+  if (rows.length === 0) {
+    panel.append(el('p', { class: 'empty', text: 'Write an entry about a session on your Schedule and you will see which kinds of practice leave you sharp or tired.' }));
+    return panel;
+  }
+  const legend = el('ul', { class: 'type-legend', 'aria-label': 'Colours' },
+    ...ROWS.map((feeling) => el('li', { class: 'feeling-' + feeling }, el('i'), FEELINGS[feeling].label)));
+  const list = el('ul', { class: 'type-bars' });
+  for (const { type, average, count, counts } of rows) {
+    const name = SESSION_TYPES[type]?.short ?? 'Other';
+    const parts = ROWS.filter((feeling) => counts[feeling] > 0);
+    const bar = el('span', { class: 'type-bar-track', role: 'img', 'aria-label': name + ': ' + parts.map((feeling) => counts[feeling] + ' ' + FEELINGS[feeling].label).join(', ') });
+    for (const feeling of parts) {
+      bar.append(el('span', {
+        class: 'type-bar-fill feeling-' + feeling,
+        style: 'flex-grow: ' + counts[feeling],
+        title: FEELINGS[feeling].label + ': ' + counts[feeling] + (counts[feeling] === 1 ? ' entry' : ' entries'),
+        text: String(counts[feeling]),
+      }));
+    }
+    list.append(el('li', { class: 'type-bar-row' },
+      el('span', { class: 'type-bar-name', text: name }),
+      bar,
+      el('span', { class: 'type-bar-value', text: count + (count === 1 ? ' entry' : ' entries') + ' \u00b7 usually ' + FEELINGS[nearestFeeling(average)].label })));
+  }
+  panel.append(legend, list, el('p', { class: 'trend-summary', text: 'The last ' + days + ' days, from entries about a session. Types with only an entry or two are a rough guide.' }));
+  return panel;
 }
 
 // A score as the nearest feeling's name, such as "Steady", with "about" when it is an average of
 // several entries on one day.
 function describeScore(score) {
-  const nearest = ROWS.reduce((best, feeling) => (Math.abs(FEELING_SCORES[feeling] - score) < Math.abs(FEELING_SCORES[best] - score) ? feeling : best));
-  return (Number.isInteger(score) ? '' : 'about ') + FEELINGS[nearest].label;
+  return (Number.isInteger(score) ? '' : 'about ') + FEELINGS[nearestFeeling(score)].label;
+}
+
+function nearestFeeling(score) {
+  return ROWS.reduce((best, feeling) => (Math.abs(FEELING_SCORES[feeling] - score) < Math.abs(FEELING_SCORES[best] - score) ? feeling : best));
 }

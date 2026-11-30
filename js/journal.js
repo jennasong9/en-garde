@@ -184,6 +184,30 @@ export function feelingTrend(entries, todayIso, days) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// How you felt in each kind of session over the last `days` days (ending on `todayIso`):
+// [{ type, average, count, counts }], best average first. `counts` is how many entries had each
+// feeling ({ sharp, steady, tired, rough }). An entry counts toward the type of the session it is
+// about, so general entries, and entries whose session has left the Schedule, are left out.
+export function feelingByType(entries, sessions, todayIso, days) {
+  const first = parseIso(todayIso);
+  first.setDate(first.getDate() - (days - 1));
+  const firstIso = toIso(first);
+  const typeOfSession = new Map((Array.isArray(sessions) ? sessions : []).map((session) => [session.id, session.type]));
+  const byType = new Map();
+  for (const entry of asList(entries)) {
+    const type = typeOfSession.get(entry.sessionId);
+    if (FEELING_SCORES[entry.feeling] === undefined || !type || entry.date < firstIso || entry.date > todayIso) continue;
+    const row = byType.get(type) ?? { type, total: 0, count: 0, counts: { sharp: 0, steady: 0, tired: 0, rough: 0 } };
+    row.total += FEELING_SCORES[entry.feeling];
+    row.count += 1;
+    row.counts[entry.feeling] += 1;
+    byType.set(type, row);
+  }
+  return [...byType.values()]
+    .map(({ type, total, count, counts }) => ({ type, average: total / count, count, counts }))
+    .sort((a, b) => b.average - a.average || b.count - a.count || a.type.localeCompare(b.type));
+}
+
 // "up", "down" or "steady": the later half of the points compared with the earlier half. It needs
 // at least four points to say anything, and returns null before that.
 export function trendDirection(points) {

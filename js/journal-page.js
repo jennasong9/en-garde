@@ -162,7 +162,7 @@ function renderTrendsView() {
       }
     },
   })), '[aria-pressed="true"]');
-  renderTrends(trendChart, entries, toIso(new Date()), trendDays);
+  renderTrends(trendChart, entries, savedSessions(), toIso(new Date()), trendDays);
 }
 
 function renderFeelingFilters() {
