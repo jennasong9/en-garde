@@ -208,6 +208,40 @@ export function feelingByType(entries, sessions, todayIso, days) {
     .sort((a, b) => (a.type === 'other') - (b.type === 'other') || b.average - a.average || b.count - a.count || a.type.localeCompare(b.type));
 }
 
+// What happened on one day, for the details shown over a dot in the feelings chart: how many
+// entries have a feeling, and how many sessions were on the Schedule that day and how many of
+// those are done.
+export function dayDetails(entries, sessions, iso) {
+  const onDay = (Array.isArray(sessions) ? sessions : []).filter((session) => session.date === iso);
+  return {
+    entries: asList(entries).filter((entry) => entry.date === iso && FEELING_SCORES[entry.feeling] !== undefined).length,
+    planned: onDay.length,
+    done: onDay.filter((session) => session.done).length,
+  };
+}
+
+// How much you trained and how you felt, week by week (Sunday to Saturday, like the "This week"
+// ring): the last `weeks` weeks, oldest first, the newest being the week `todayIso` is in. Each is
+// { startIso, done, average, count }: sessions marked done, and the average feeling of that week's
+// entries (null, with count 0, when there are none).
+export function weeklyLoad(sessions, entries, todayIso, weeks) {
+  const today = parseIso(todayIso);
+  const thisSunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const sessionList = Array.isArray(sessions) ? sessions : [];
+  const entryList = asList(entries);
+  return Array.from({ length: weeks }, (_, index) => {
+    const start = new Date(thisSunday.getFullYear(), thisSunday.getMonth(), thisSunday.getDate() - 7 * (weeks - 1 - index));
+    const startIso = toIso(start);
+    const endIso = toIso(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6));
+    const done = sessionList.filter((session) => session.done && session.date >= startIso && session.date <= endIso).length;
+    const scores = entryList
+      .filter((entry) => FEELING_SCORES[entry.feeling] !== undefined && entry.date >= startIso && entry.date <= endIso)
+      .map((entry) => FEELING_SCORES[entry.feeling]);
+    const average = scores.length === 0 ? null : scores.reduce((sum, value) => sum + value, 0) / scores.length;
+    return { startIso, done, average, count: scores.length };
+  });
+}
+
 // "up", "down" or "steady": the later half of the points compared with the earlier half. It needs
 // at least four points to say anything, and returns null before that.
 export function trendDirection(points) {

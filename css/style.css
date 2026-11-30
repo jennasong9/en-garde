@@ -1078,10 +1078,27 @@ form h3 { font-size: 17px; }
 .trend-grid { stroke: var(--border); stroke-width: 1; }
 .trend-label { fill: var(--text-dim); font-size: 11px; }
 .trend-line { fill: none; stroke: var(--sage-deep); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.trend-chart-wrap { position: relative; }
+.trend-spot { cursor: pointer; outline: none; }
+.trend-hit { fill: transparent; }
+.trend-spot:hover .trend-dot, .trend-spot:focus-visible .trend-dot { r: 6.5; }
+.trend-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 6px 16px rgba(40, 53, 43, .22); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.trend-tip[hidden] { display: none; }
+.trend-tip strong { font-size: 13px; }
 .trend-dot { fill: var(--sage-deep); stroke: var(--surface); stroke-width: 2; }
 .trend-summary { margin: 10px 0 0; color: var(--text-dim); }
 .trend-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .trend-panel { min-width: 0; }
+.trend-wide { grid-column: 1 / -1; }
+.load-weeks { display: grid; gap: 4px; margin-top: 14px; align-items: end; }
+.load-week { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.load-count { font-size: 12px; font-weight: 600; }
+.load-bar-slot { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 90px; }
+.load-bar { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--sage-deep); }
+.load-feeling { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.load-none { background: var(--note-track); }
+.load-week:last-child .load-label { transform: translateX(-30%); }
+.load-label { font-size: 11px; color: var(--text-dim); white-space: nowrap; height: 14px; }
 .trend-heading { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .type-bars { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .type-bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 10px; align-items: center; }

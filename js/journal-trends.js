@@ -1,5 +1,5 @@
 import { el } from './dom.js';
-import { FEELINGS, FEELING_SCORES, feelingByType, feelingTrend, trendDirection } from './journal.js';
+import { FEELINGS, FEELING_SCORES, dayDetails, feelingByType, feelingTrend, trendDirection, weeklyLoad } from './journal.js';
 import { SESSION_TYPES, parseIso, toIso } from './schedule.js';
 
 // The Trends view of the Journal: a line of how you felt in your entries over the last 30 or 90
@@ -73,17 +73,54 @@ export function renderTrends(box, entries, sessions, todayIso, days) {
   if (points.length > 1) {
     chart.append(svgEl('polyline', { class: 'trend-line', points: points.map((point) => xOf(point.date) + ',' + yOf(point.score)).join(' ') }));
   }
+  const tip = el('div', { class: 'trend-tip', role: 'status', hidden: '' });
   for (const point of points) {
-    const dot = svgEl('circle', { class: 'trend-dot', cx: xOf(point.date), cy: yOf(point.score), r: 4.5 });
-    dot.append(svgEl('title', {}, shortDate(point.date) + ': ' + describeScore(point.score)));
-    chart.append(dot);
+    const spot = svgEl('g', { class: 'trend-spot', tabindex: '0', role: 'button', 'aria-label': dotText(point, dayDetails(entries, sessions, point.date)).join('. ') });
+    spot.append(
+      svgEl('circle', { class: 'trend-hit', cx: xOf(point.date), cy: yOf(point.score), r: 12 }),
+      svgEl('circle', { class: 'trend-dot', cx: xOf(point.date), cy: yOf(point.score), r: 4.5 }));
+    const show = () => showTip(tip, spot, dotText(point, dayDetails(entries, sessions, point.date)));
+    spot.addEventListener('mouseenter', show);
+    spot.addEventListener('focus', show);
+    spot.addEventListener('click', (event) => {
+      event.stopPropagation();
+      show();
+    });
+    spot.addEventListener('mouseleave', () => { tip.hidden = true; });
+    spot.addEventListener('blur', () => { tip.hidden = true; });
+    chart.append(spot);
   }
+  chart.addEventListener('click', () => { tip.hidden = true; });
   const direction = trendDirection(points);
-  const line = el('div', { class: 'trend-panel' }, el('h3', { class: 'trend-heading', text: 'How you felt over time' }), chart, el('p', {
+  const line = el('div', { class: 'trend-panel' }, el('h3', { class: 'trend-heading', text: 'How you felt over time' }), el('div', { class: 'trend-chart-wrap' }, chart, tip), el('p', {
     class: 'trend-summary',
     text: direction ? DIRECTION_TEXT[direction] : 'Write a few more entries and the direction of your trend will show here.',
   }));
-  box.append(el('div', { class: 'trend-layout' }, line, byTypePanel(feelingByType(entries, sessions, todayIso, days), days)));
+  box.append(el('div', { class: 'trend-layout' }, line, byTypePanel(feelingByType(entries, sessions, todayIso, days), days), loadPanel(weeklyLoad(sessions, entries, todayIso, Math.ceil(days / 7)))));
+}
+
+// The lines shown for a dot: the day, how you felt, and the sessions that day.
+function dotText(point, details) {
+  const sessionsText = details.planned === 0
+    ? 'No sessions that day'
+    : details.done + ' of ' + details.planned + (details.planned === 1 ? ' session' : ' sessions') + ' done';
+  return [
+    parseIso(point.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }),
+    'Felt ' + describeScore(point.score).toLowerCase() + ' (' + details.entries + (details.entries === 1 ? ' entry)' : ' entries)'),
+    sessionsText,
+  ];
+}
+
+// Shows the pop-up just above a dot, kept inside the chart's width.
+function showTip(tip, spot, lines) {
+  tip.replaceChildren(...lines.map((line, index) => el(index === 0 ? 'strong' : 'span', { text: line })));
+  tip.hidden = false;
+  const wrap = tip.parentElement.getBoundingClientRect();
+  const dot = spot.getBoundingClientRect();
+  const middle = dot.left + dot.width / 2 - wrap.left;
+  const half = tip.offsetWidth / 2;
+  tip.style.left = Math.min(Math.max(middle, half), wrap.width - half) + 'px';
+  tip.style.top = (dot.top - wrap.top - 8) + 'px';
 }
 
 // "By session type": for each kind of session you wrote about, one bar split into how often you
@@ -115,6 +152,36 @@ function byTypePanel(rows, days) {
       el('span', { class: 'type-bar-value', text: count + (count === 1 ? ' entry' : ' entries') + ' \u00b7 usually ' + FEELINGS[nearestFeeling(average)].label })));
   }
   panel.append(legend, list, el('p', { class: 'trend-summary', text: 'The last ' + days + ' days, from entries about a session. Types with only an entry or two are a rough guide.' }));
+  return panel;
+}
+
+// "Training load": a bar for the sessions done in each week, with how you felt that week below it,
+// so you can see whether heavy weeks and tired weeks go together.
+function loadPanel(weeks) {
+  const panel = el('div', { class: 'trend-panel trend-wide' }, el('h3', { class: 'trend-heading', text: 'Sessions each week and how you felt' }));
+  const busiest = Math.max(1, ...weeks.map((week) => week.done));
+  const columns = el('div', { class: 'load-weeks', style: 'grid-template-columns: repeat(' + weeks.length + ', minmax(0, 1fr))' });
+  weeks.forEach((week, index) => {
+    const newest = index === weeks.length - 1;
+    const feeling = week.average === null ? '' : nearestFeeling(week.average);
+    const feelingText = feeling ? FEELINGS[feeling].label : 'no entries';
+    const label = newest ? 'This week' : shortDate(week.startIso);
+    columns.append(el('div', {
+      class: 'load-week',
+      role: 'img',
+      'aria-label': 'Week of ' + shortDate(week.startIso) + ': ' + week.done + (week.done === 1 ? ' session' : ' sessions') + ', felt ' + feelingText,
+      title: 'Week of ' + shortDate(week.startIso) + ': ' + week.done + (week.done === 1 ? ' session' : ' sessions') + ', felt ' + feelingText,
+    },
+    el('span', { class: 'load-count', text: String(week.done) }),
+    el('span', { class: 'load-bar-slot' }, el('span', { class: 'load-bar', style: 'height: ' + (week.done / busiest) * 100 + '%' })),
+    el('i', { class: 'load-feeling' + (feeling ? ' feeling-' + feeling : ' load-none') }),
+    el('span', { class: 'load-label', text: weeks.length > 8 && !newest && (weeks.length - 1 - index) % 3 !== 0 ? '' : label })));
+  });
+  const total = weeks.reduce((sum, week) => sum + week.done, 0);
+  panel.append(
+    el('ul', { class: 'type-legend', 'aria-label': 'Colours' }, el('li', {}, 'Bars: sessions done'), ...ROWS.map((feeling) => el('li', { class: 'feeling-' + feeling }, el('i'), FEELINGS[feeling].label))),
+    columns,
+    el('p', { class: 'trend-summary', text: 'About ' + (Math.round((total / weeks.length) * 10) / 10) + ' sessions a week over these ' + weeks.length + ' weeks (Sunday to Saturday). The dot is the average feeling of that week\'s entries; a grey dot means none. Only sessions marked done count.' }));
   return panel;
 }
 

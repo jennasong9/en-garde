@@ -60,7 +60,7 @@ import { planAsSheet, planAsText, planDays } from './mealexport.js';
 import { DEFAULT_REMINDERS, dueMeals, mealReminderText, normalizeReminders, normalizeSent, waterDue, waterReminderText } from './reminders.js';
 import { crc32, sheetToXlsx, zipStored } from './xlsx.js';
 import { shrunkSize, unusedPhotoIds, validatePhotoFile } from './mealphoto.js';
-import { FEELING_SCORES, feelingByType, feelingTrend, trendDirection, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
+import { FEELING_SCORES, dayDetails, feelingByType, feelingTrend, trendDirection, weeklyLoad, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
 import { isStrayClick } from './confirm.js';
 import {
   addTemplateToDays,
@@ -2227,6 +2227,41 @@ test('feeling by session type always lists "other" last', () => {
     { date: '2026-11-11', feeling: 'rough', sessionId: 'b' },
   ];
   equal(feelingByType(entries, sessions, '2026-11-18', 30).map((row) => row.type), ['bout', 'other']);
+});
+
+test('weekly load counts done sessions and averages the feelings of each Sunday to Saturday week', () => {
+  const sessions = [
+    { date: '2026-11-15', done: true },
+    { date: '2026-11-17', done: true },
+    { date: '2026-11-19', done: false },
+    { date: '2026-11-24', done: true },
+  ];
+  const entries = [
+    { date: '2026-11-16', feeling: 'sharp', sessionId: '' },
+    { date: '2026-11-21', feeling: 'tired', sessionId: '' },
+  ];
+  equal(weeklyLoad(sessions, entries, '2026-11-25', 3), [
+    { startIso: '2026-11-08', done: 0, average: null, count: 0 },
+    { startIso: '2026-11-15', done: 2, average: 3, count: 2 },
+    { startIso: '2026-11-22', done: 1, average: null, count: 0 },
+  ]);
+  equal(weeklyLoad(undefined, [], '2026-11-25', 1), [{ startIso: '2026-11-22', done: 0, average: null, count: 0 }]);
+});
+
+test('day details count the entries with a feeling and the sessions planned and done that day', () => {
+  const sessions = [
+    { date: '2026-11-10', done: true },
+    { date: '2026-11-10', done: false },
+    { date: '2026-11-11', done: true },
+  ];
+  const entries = [
+    { date: '2026-11-10', feeling: 'sharp' },
+    { date: '2026-11-10', feeling: 'tired' },
+    { date: '2026-11-10', feeling: 'nonsense' },
+    { date: '2026-11-11', feeling: 'rough' },
+  ];
+  equal(dayDetails(entries, sessions, '2026-11-10'), { entries: 2, planned: 2, done: 1 });
+  equal(dayDetails([], undefined, '2026-11-10'), { entries: 0, planned: 0, done: 0 });
 });
 
 const failures = results.filter((r) => r.error);
