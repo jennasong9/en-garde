@@ -2220,6 +2220,15 @@ test('feeling by session type leaves out general entries, removed sessions and o
   equal(feelingByType([], undefined, '2026-11-18', 30), []);
 });
 
+test('feeling by session type always lists "other" last', () => {
+  const sessions = [{ id: 'a', type: 'other' }, { id: 'b', type: 'bout' }];
+  const entries = [
+    { date: '2026-11-10', feeling: 'sharp', sessionId: 'a' },
+    { date: '2026-11-11', feeling: 'rough', sessionId: 'b' },
+  ];
+  equal(feelingByType(entries, sessions, '2026-11-18', 30).map((row) => row.type), ['bout', 'other']);
+});
+
 const failures = results.filter((r) => r.error);
 const summary = document.getElementById('summary');
 summary.textContent = failures.length === 0

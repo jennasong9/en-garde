@@ -186,7 +186,7 @@ export function feelingTrend(entries, todayIso, days) {
 
 // How you felt in each kind of session over the last `days` days (ending on `todayIso`):
 // [{ type, average, count, counts }], best average first. `counts` is how many entries had each
-// feeling ({ sharp, steady, tired, rough }). An entry counts toward the type of the session it is
+// feeling ({ sharp, steady, tired, rough }). The "other" type is always last. An entry counts toward the type of the session it is
 // about, so general entries, and entries whose session has left the Schedule, are left out.
 export function feelingByType(entries, sessions, todayIso, days) {
   const first = parseIso(todayIso);
@@ -205,7 +205,7 @@ export function feelingByType(entries, sessions, todayIso, days) {
   }
   return [...byType.values()]
     .map(({ type, total, count, counts }) => ({ type, average: total / count, count, counts }))
-    .sort((a, b) => b.average - a.average || b.count - a.count || a.type.localeCompare(b.type));
+    .sort((a, b) => (a.type === 'other') - (b.type === 'other') || b.average - a.average || b.count - a.count || a.type.localeCompare(b.type));
 }
 
 // "up", "down" or "steady": the later half of the points compared with the earlier half. It needs
