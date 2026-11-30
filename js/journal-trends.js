@@ -155,33 +155,26 @@ function byTypePanel(rows, days) {
   return panel;
 }
 
-// "Training load": a bar for the sessions done in each week, with how you felt that week below it,
-// so you can see whether heavy weeks and tired weeks go together.
+// "Training load": a compact table with a row for each week, newest first: the sessions done and
+// how you felt on average, with a total row at the end.
 function loadPanel(weeks) {
   const panel = el('div', { class: 'trend-panel trend-wide' }, el('h3', { class: 'trend-heading', text: 'Sessions each week and how you felt' }));
-  const busiest = Math.max(1, ...weeks.map((week) => week.done));
-  const columns = el('div', { class: 'load-weeks', style: 'grid-template-columns: repeat(' + weeks.length + ', minmax(0, 1fr))' });
-  weeks.forEach((week, index) => {
-    const newest = index === weeks.length - 1;
-    const feeling = week.average === null ? '' : nearestFeeling(week.average);
-    const feelingText = feeling ? FEELINGS[feeling].label : 'no entries';
-    const label = newest ? 'This week' : shortDate(week.startIso);
-    columns.append(el('div', {
-      class: 'load-week',
-      role: 'img',
-      'aria-label': 'Week of ' + shortDate(week.startIso) + ': ' + week.done + (week.done === 1 ? ' session' : ' sessions') + ', felt ' + feelingText,
-      title: 'Week of ' + shortDate(week.startIso) + ': ' + week.done + (week.done === 1 ? ' session' : ' sessions') + ', felt ' + feelingText,
-    },
-    el('span', { class: 'load-count', text: String(week.done) }),
-    el('span', { class: 'load-bar-slot' }, el('span', { class: 'load-bar', style: 'height: ' + (week.done / busiest) * 100 + '%' })),
-    el('i', { class: 'load-feeling' + (feeling ? ' feeling-' + feeling : ' load-none') }),
-    el('span', { class: 'load-label', text: weeks.length > 8 && !newest && (weeks.length - 1 - index) % 3 !== 0 ? '' : label })));
-  });
   const total = weeks.reduce((sum, week) => sum + week.done, 0);
+  const rows = [...weeks].reverse().map((week, index) => {
+    const feeling = week.average === null ? '' : nearestFeeling(week.average);
+    return el('tr', {},
+      el('th', { scope: 'row', text: index === 0 ? 'This week' : shortDate(week.startIso) }),
+      el('td', { class: 'load-count', text: String(week.done) }),
+      el('td', {}, feeling
+        ? el('span', { class: 'feeling-' + feeling }, el('i', { class: 'load-key' }), FEELINGS[feeling].label)
+        : el('span', { class: 'load-empty', title: 'No journal entries that week', text: '\u2013' })));
+  });
   panel.append(
-    el('ul', { class: 'type-legend', 'aria-label': 'Colours' }, el('li', {}, 'Bars: sessions done'), ...ROWS.map((feeling) => el('li', { class: 'feeling-' + feeling }, el('i'), FEELINGS[feeling].label))),
-    columns,
-    el('p', { class: 'trend-summary', text: 'About ' + (Math.round((total / weeks.length) * 10) / 10) + ' sessions a week over these ' + weeks.length + ' weeks (Sunday to Saturday). The dot is the average feeling of that week\'s entries; a grey dot means none. Only sessions marked done count.' }));
+    el('table', { class: 'load-table' },
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Week of' }), el('th', { scope: 'col', class: 'load-count', text: 'Sessions done' }), el('th', { scope: 'col', text: 'Felt' }))),
+      el('tbody', {}, ...rows),
+      el('tfoot', {}, el('tr', {}, el('th', { scope: 'row', text: 'Average' }), el('td', { class: 'load-count', text: String(Math.round((total / weeks.length) * 10) / 10) }), el('td', { class: 'load-empty', text: 'per week' })))),
+    el('p', { class: 'trend-summary', text: 'Weeks run Sunday to Saturday, and only sessions marked done count. \u201cFelt\u201d is the average feeling of that week\'s journal entries, and a dash means there were none.' }));
   return panel;
 }
 
