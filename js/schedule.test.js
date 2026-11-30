@@ -54,7 +54,7 @@ import {
   reportDays,
   weekLabel,
 } from './reportexport.js';
-import { archiveClearDate, archiveWarnings, archivedGoals, boardGoals, canArchive, dueStatus, expiredArchivedGoals, isUrgent, matchesTag, normalizeArchiveClearDays, normalizeCardSize, sortGoals, stepFromPosition, tapStep, validateGoal, visibleGoals } from './goals.js';
+import { MAX_GOAL_STEPS, addGoalStep, archiveClearDate, archiveWarnings, cleanGoalSteps, progressFromSteps, removeGoalStep, toggleGoalStep, archivedGoals, boardGoals, canArchive, dueStatus, expiredArchivedGoals, isUrgent, matchesTag, normalizeArchiveClearDays, normalizeCardSize, sortGoals, stepFromPosition, tapStep, validateGoal, visibleGoals } from './goals.js';
 import { renderFocusStrip } from './focus-strip.js';
 import { planAsSheet, planAsText, planDays } from './mealexport.js';
 import { DEFAULT_REMINDERS, dueMeals, mealReminderText, normalizeReminders, normalizeSent, waterDue, waterReminderText } from './reminders.js';
@@ -2262,6 +2262,34 @@ test('day details count the entries with a feeling and the sessions planned and 
   ];
   equal(dayDetails(entries, sessions, '2026-11-10'), { entries: 2, planned: 2, done: 1 });
   equal(dayDetails([], undefined, '2026-11-10'), { entries: 0, planned: 0, done: 0 });
+});
+
+test('small steps: progress is the share done, and none means no change', () => {
+  equal(progressFromSteps([]), null);
+  equal(progressFromSteps([{ id: 'a', text: 'x', done: true }, { id: 'b', text: 'y', done: true }, { id: 'c', text: 'z', done: false }]), 67);
+  equal(progressFromSteps([{ id: 'a', text: 'x', done: true }]), 100);
+});
+
+test('small steps: add, tick and remove', () => {
+  const added = addGoalStep([], '  Drill lunges  ', 'a');
+  equal(added.steps, [{ id: 'a', text: 'Drill lunges', done: false }]);
+  const ticked = toggleGoalStep(added.steps, 'a');
+  equal(ticked[0].done, true);
+  equal(toggleGoalStep(ticked, 'a')[0].done, false);
+  equal(removeGoalStep(ticked, 'a'), []);
+});
+
+test('small steps: empty, too long and too many are refused', () => {
+  equal(addGoalStep([], '   ', 'a').error, 'Write the step first.');
+  equal(addGoalStep([], 'x'.repeat(81), 'a').error, 'Keep a step under 80 characters.');
+  const full = Array.from({ length: MAX_GOAL_STEPS }, (_, index) => ({ id: 'id' + index, text: 'step', done: false }));
+  equal(addGoalStep(full, 'one more', 'z').error, 'A goal can have up to 12 steps.');
+});
+
+test('small steps: damaged saved steps are cleaned', () => {
+  equal(cleanGoalSteps(undefined), []);
+  equal(cleanGoalSteps('nope'), []);
+  equal(cleanGoalSteps([null, { id: '', text: 'x' }, { id: 'a', text: '  ' }, { id: 'b', text: ' ok ', done: 'yes' }]), [{ id: 'b', text: 'ok', done: false }]);
 });
 
 const failures = results.filter((r) => r.error);

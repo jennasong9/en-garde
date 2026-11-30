@@ -28,6 +28,40 @@ export function stepFromPosition(x, left, width) {
   return Math.floor(((x - left) / width) * PROGRESS_STEPS);
 }
 
+// ---------- small steps ----------
+// A goal can have a short checklist of steps. Once it has steps, the goal's progress is the share
+// of them that are done.
+export const MAX_GOAL_STEPS = 12;
+export const MAX_GOAL_STEP_CHARS = 80;
+
+// What was saved as a goal's steps, as a clean list (damaged entries and empty ones are dropped).
+export function cleanGoalSteps(saved) {
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((step) => step && typeof step.id === 'string' && step.id !== '' && typeof step.text === 'string' && step.text.trim() !== '')
+    .map((step) => ({ id: step.id, text: step.text.trim().slice(0, MAX_GOAL_STEP_CHARS), done: step.done === true }))
+    .slice(0, MAX_GOAL_STEPS);
+}
+
+// The percent of steps done, rounded; null when there are no steps (the goal keeps its own progress).
+export function progressFromSteps(steps) {
+  if (steps.length === 0) return null;
+  return Math.round((steps.filter((step) => step.done).length / steps.length) * 100);
+}
+
+// Adds a step to the end: { steps } or { error }.
+export function addGoalStep(steps, text, id) {
+  const trimmed = text.trim();
+  if (trimmed === '') return { error: 'Write the step first.' };
+  if (trimmed.length > MAX_GOAL_STEP_CHARS) return { error: 'Keep a step under ' + MAX_GOAL_STEP_CHARS + ' characters.' };
+  if (steps.length >= MAX_GOAL_STEPS) return { error: 'A goal can have up to ' + MAX_GOAL_STEPS + ' steps.' };
+  return { steps: [...steps, { id, text: trimmed, done: false }] };
+}
+
+export const toggleGoalStep = (steps, id) => steps.map((step) => (step.id === id ? { ...step, done: !step.done } : step));
+
+export const removeGoalStep = (steps, id) => steps.filter((step) => step.id !== id);
+
 // Returns what is wrong with a goal, or null if it can be saved.
 export function validateGoal({ name, tag }) {
   if (name.trim() === '') return 'Describe what you want to achieve.';

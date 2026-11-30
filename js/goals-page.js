@@ -8,18 +8,23 @@ import {
   ARCHIVE_CLEAR_CHOICES,
   PROGRESS_STEPS,
   TAGS,
+  addGoalStep,
   archiveWarnings,
   archivedGoals,
   boardGoals,
   canArchive,
+  cleanGoalSteps,
   dueStatus,
   expiredArchivedGoals,
   isUrgent,
   matchesTag,
   normalizeArchiveClearDays,
   normalizeCardSize,
+  progressFromSteps,
+  removeGoalStep,
   stepFromPosition,
   tapStep,
+  toggleGoalStep,
   validateGoal,
   visibleGoals,
 } from './goals.js';
@@ -41,6 +46,8 @@ let confirmingDeleteInDialog = false;
 let deleteArmedAt = null;
 // Goals whose long name is opened out (a card shows two lines of a name unless opened).
 const openedNames = new Set();
+// Goals whose list of small steps is open on the card.
+const openedSteps = new Set();
 
 function persist() {
   saveJson('goals', goals);
@@ -295,10 +302,77 @@ function goalCard(goal) {
   fencer.innerHTML = FENCER_SVG;
   const track = el('div', { class: 'goal-track' }, steps, fencer);
   track.style.setProperty('--pos', String(goal.progress / 100));
-  wireProgressDrag(steps, percentLabel, track, goal);
+  const goalSteps = cleanGoalSteps(goal.steps);
+  if (goalSteps.length > 0) {
+    // With steps, the bars follow the steps and are not moved by hand.
+    steps.classList.add('locked');
+    percentLabel.title = 'Progress follows your steps';
+    for (const button of steps.children) button.tabIndex = -1;
+  } else {
+    wireProgressDrag(steps, percentLabel, track, goal);
+  }
   card.append(el('div', { class: 'progress-row' }, track, percentLabel));
+  card.append(stepsSection(goal, goalSteps));
   card.append(cardActions(goal));
   return card;
+}
+
+// The "Steps" row of a card: a button that opens the checklist, tick boxes, and a box to add one.
+function stepsSection(goal, goalSteps) {
+  const open = openedSteps.has(goal.id);
+  const doneCount = goalSteps.filter((step) => step.done).length;
+  const toggle = el('button', {
+    class: 'link-btn goal-steps-toggle',
+    type: 'button',
+    'aria-expanded': String(open),
+    text: (open ? '\u25be ' : '\u25b8 ') + (goalSteps.length === 0 ? 'Add small steps' : 'Steps \u00b7 ' + doneCount + ' of ' + goalSteps.length),
+    onclick: () => {
+      if (open) openedSteps.delete(goal.id);
+      else openedSteps.add(goal.id);
+      renderGoals();
+    },
+  });
+  const section = el('div', { class: 'goal-steps' }, toggle);
+  if (!open) return section;
+
+  const list = el('ul', { class: 'goal-steps-list' }, ...goalSteps.map((step) => el('li', { class: 'goal-step' + (step.done ? ' done' : '') },
+    el('label', {},
+      el('input', {
+        type: 'checkbox',
+        ...(step.done ? { checked: '' } : {}),
+        onchange: () => changeSteps(goal, toggleGoalStep(goalSteps, step.id)),
+      }),
+      el('span', { text: step.text })),
+    el('button', {
+      class: 'link-btn goal-step-remove',
+      type: 'button',
+      text: '\u00d7',
+      'aria-label': 'Remove step: ' + step.text,
+      onclick: () => changeSteps(goal, removeGoalStep(goalSteps, step.id)),
+    }))));
+  const input = el('input', { type: 'text', class: 'goal-step-input', maxlength: '80', placeholder: 'e.g. Drill lunges for 10 minutes', 'aria-label': 'New step for ' + goal.name });
+  const message = el('p', { class: 'goal-step-error', role: 'alert' });
+  const form = el('form', { class: 'goal-step-add' }, input, el('button', { class: 'btn small', type: 'submit', text: 'Add' }));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const result = addGoalStep(goalSteps, input.value, makeId());
+    if (result.error) {
+      message.textContent = result.error;
+      return;
+    }
+    changeSteps(goal, result.steps, true);
+  });
+  section.append(list, form, message);
+  return section;
+}
+
+// Saves a goal's changed steps; its progress then follows them (it keeps its own progress once the
+// last step is removed).
+function changeSteps(goal, newSteps, refocusAdd = false) {
+  goal.steps = newSteps;
+  const percent = progressFromSteps(newSteps);
+  setProgress(goal, percent ?? goal.progress);
+  if (refocusAdd) document.querySelector('[data-goal="' + goal.id + '"] .goal-step-input')?.focus();
 }
 
 function setProgress(goal, percent) {

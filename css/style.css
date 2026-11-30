@@ -580,6 +580,23 @@ textarea { min-height: 76px; resize: vertical; }
 .step:hover span { background: var(--note-track-hover); }
 .step[aria-pressed="true"] span { background: var(--sage-deep); }
 .progress-pct { width: 38px; text-align: right; font-size: 13px; font-weight: 700; color: var(--note-text); }
+.progress-steps.locked { cursor: default; }
+.progress-steps.locked .step { cursor: default; }
+.progress-steps.locked .step:hover span { background: var(--note-track); }
+.progress-steps.locked .step[aria-pressed="true"]:hover span { background: var(--sage-deep); }
+.goal-steps { display: flex; flex-direction: column; gap: 6px; }
+.goal-steps-toggle { align-self: flex-start; font-size: 13px; font-weight: 600; }
+.goal-steps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.goal-step { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; font-size: 14px; }
+.goal-step label { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; cursor: pointer; }
+.goal-step input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--sage-deep); }
+.goal-step span { overflow-wrap: anywhere; }
+.goal-step.done span { color: var(--text-dim); text-decoration: line-through; }
+.goal-step-remove { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 2px 6px; color: var(--text-dim); }
+.goal-step-add { display: flex; gap: 6px; }
+.goal-step-input { flex: 1; min-width: 0; font-size: 14px; }
+.goal-step-error { margin: 0; min-height: 0; font-size: 12px; color: var(--urgent); }
+.goal-step-error:empty { display: none; }
 .goal-card-actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-height: 36px; }
 .goal-card-actions .btn.small { background: var(--note-button); padding: 0 8px; font-size: 12px; }
 .goal-card-confirm { font-size: 13px; }
