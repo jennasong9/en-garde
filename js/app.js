@@ -51,6 +51,7 @@ import {
   visibleDays,
   weekStats,
 } from './schedule.js';
+import { initTour } from './tour-ui.js';
 
 // What a new user sees until they fill in Settings: a blank name, no club and no rating.
 const DEFAULT_PROFILE = { name: 'Your name', club: '', rating: '', weapon: 'Foil' };
@@ -1354,3 +1355,4 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) renderTodayTray();
 });
 showPage();
+initTour();

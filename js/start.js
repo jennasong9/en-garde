@@ -213,7 +213,8 @@ function createProfile(event) {
   }
   const { profile } = result;
   const id = newProfileId();
-  const saved = saveProfileData(id, startingData(profile));
+  // A new profile gets the guided tour the first time it opens.
+  const saved = saveProfileData(id, { ...startingData(profile), tourPending: true });
   if (!saved) {
     $('#wError').textContent = 'Your browser is not letting this page save anything. Check that private browsing or blocked site data is off, then try again.';
     return;

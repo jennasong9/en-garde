@@ -62,6 +62,7 @@ import { crc32, sheetToXlsx, zipStored } from './xlsx.js';
 import { shrunkSize, unusedPhotoIds, validatePhotoFile } from './mealphoto.js';
 import { FEELING_SCORES, dayDetails, feelingByType, feelingTrend, trendDirection, weeklyLoad, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
 import { isStrayClick } from './confirm.js';
+import { TOUR_STOPS, moveInTour, stepLabel } from './tour.js';
 import {
   addTemplateToDays,
   addToHistory,
@@ -2290,6 +2291,24 @@ test('small steps: damaged saved steps are cleaned', () => {
   equal(cleanGoalSteps(undefined), []);
   equal(cleanGoalSteps('nope'), []);
   equal(cleanGoalSteps([null, { id: '', text: 'x' }, { id: 'a', text: '  ' }, { id: 'b', text: ' ok ', done: 'yes' }]), [{ id: 'b', text: 'ok', done: false }]);
+});
+
+test('the tour starts and ends with a message, and every other stop points at a part of the app', () => {
+  equal(TOUR_STOPS[0].target, undefined);
+  equal(TOUR_STOPS[TOUR_STOPS.length - 1].target, undefined);
+  const ids = TOUR_STOPS.map((stop) => stop.id);
+  equal(new Set(ids).size, ids.length);
+  for (const stop of TOUR_STOPS) {
+    equal(stop.title !== '' && stop.text !== '', true);
+    if (stop.id !== 'welcome') equal(['#schedule', '#routines', '#nutrition', '#journal', '#goals'].includes(stop.page), true);
+  }
+});
+
+test('moving through the tour stops at both ends', () => {
+  equal(moveInTour(0, 1, 3), 1);
+  equal(moveInTour(2, 1, 3), null);
+  equal(moveInTour(0, -1, 3), null);
+  equal(stepLabel(1, 9), 'Step 2 of 9');
 });
 
 const failures = results.filter((r) => r.error);
