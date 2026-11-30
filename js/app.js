@@ -210,7 +210,19 @@ function openPastWeeks() {
     const summary = el('summary', {},
       el('div', { class: 'past-week-head' },
         el('b', { text: shortDay(week.startIso) + ' \u2013 ' + shortDay(week.endIso) }),
-        el('span', { class: 'past-week-count', text: week.planned === 0 ? 'No sessions' : week.done + ' of ' + week.planned + ' done \u00b7 ' + hours + ' h' })),
+        el('span', { class: 'past-week-count', text: week.planned === 0 ? 'No sessions' : week.done + ' of ' + week.planned + ' done \u00b7 ' + hours + ' h' }),
+        el('button', {
+          class: 'btn ghost small past-week-go',
+          type: 'button',
+          text: 'Show on calendar',
+          'aria-label': 'Show ' + shortDay(week.startIso) + ' \u2013 ' + shortDay(week.endIso) + ' on the calendar',
+          onclick: (event) => {
+            // The button sits inside the row's heading, so it must not also open or close the row.
+            event.preventDefault();
+            event.stopPropagation();
+            showWeekOnCalendar(week.startIso);
+          },
+        })),
       el('span', { class: 'past-week-bar', role: 'img', 'aria-label': week.done + ' of ' + week.planned + ' sessions done' }, fill));
     const details = el('details', { class: 'past-week' + (week.planned === 0 ? ' empty' : '') }, summary);
     if (week.planned > 0) {
@@ -228,6 +240,26 @@ function openPastWeeks() {
   }));
   showDialog(pastWeeksDialog);
 }
+// Closes the pop-up and shows the chosen week in the calendar's Week view, scrolled into sight, with
+// a highlight that fades after a moment so it is clear which week it is.
+const WEEK_FLASH_MS = 2600;
+let weekFlashTimer = null;
+
+function showWeekOnCalendar(startIso) {
+  pastWeeksDialog.close();
+  view = 'week';
+  anchorIso = startIso;
+  renderViewSwitch();
+  renderCalendar();
+  const card = document.querySelector('.calendar-card');
+  card.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  clearTimeout(weekFlashTimer);
+  card.classList.remove('week-flash');
+  // Taking the class off and putting it back (after a frame) lets the highlight replay.
+  requestAnimationFrame(() => card.classList.add('week-flash'));
+  weekFlashTimer = setTimeout(() => card.classList.remove('week-flash'), WEEK_FLASH_MS);
+}
+
 $('#pastWeeksBtn').addEventListener('click', openPastWeeks);
 $('#pastWeeksClose').addEventListener('click', () => pastWeeksDialog.close());
 closeOnBackdropClick(pastWeeksDialog);
