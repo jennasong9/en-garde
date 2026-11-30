@@ -201,6 +201,7 @@
       </div>
       <div class="tg-scroll" id="timeView" hidden></div>
       <div class="filters" id="typeFilters" role="group" aria-label="Filter the calendar by session type"></div>
+      <div class="calendar-foot"><button class="btn ghost small" id="calendarExportBtn" type="button">Add sessions to my calendar</button></div>
     </section>
     </div>
 
@@ -681,6 +682,25 @@
       <div class="form-actions">
         <button class="btn ghost" id="exportPlanCancel" type="button">Cancel</button>
         <button class="btn" id="exportGo" type="submit">Export</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="calendarDialog" aria-labelledby="calendarDialogTitle">
+    <div class="dialog-head">
+      <h2 id="calendarDialogTitle">Add to your calendar</h2>
+      <button class="icon-btn" id="calendarClose" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <form id="calendarForm" novalidate>
+      <fieldset class="field">
+        <legend>Which sessions</legend>
+        <div class="export-formats" id="calendarRanges"></div>
+      </fieldset>
+      <p class="series-note" id="calendarSummary" role="status"></p>
+      <p class="hint">Download the file, then open it on your phone to add the sessions to your calendar. In Google Calendar on a computer, choose Settings, then Import &amp; export. Sessions already done are left out, and importing the same practices again updates them instead of doubling them.</p>
+      <div class="form-actions">
+        <button class="btn ghost" id="calendarCancel" type="button">Cancel</button>
+        <button class="btn" id="calendarDownload" type="submit">Download calendar file</button>
       </div>
     </form>
   </dialog>

@@ -63,6 +63,7 @@ import { shrunkSize, unusedPhotoIds, validatePhotoFile } from './mealphoto.js';
 import { FEELING_SCORES, dayDetails, feelingByType, feelingTrend, trendDirection, weeklyLoad, entriesOn, entryForSession, entryParts, feelingOf, freeSlots, latestFocus, matchesFeeling, normalizeEntries, normalizeSort, placeInCustomOrder, sortEntries, validateEntry } from './journal.js';
 import { isStrayClick } from './confirm.js';
 import { TOUR_STOPS, moveInTour, stepLabel } from './tour.js';
+import { buildCalendar, escapeIcsText, eventTimes, foldLine, googleCalendarUrl, sessionsToExport } from './calendar-export.js';
 import {
   addTemplateToDays,
   addToHistory,
@@ -111,6 +112,7 @@ import {
   extraRepeatDates,
   findDuplicates,
   hourRange,
+  indexAtX,
   layoutDay,
   minutesToTime,
   moveStart,
@@ -2309,6 +2311,65 @@ test('moving through the tour stops at both ends', () => {
   equal(moveInTour(2, 1, 3), null);
   equal(moveInTour(0, -1, 3), null);
   equal(stepLabel(1, 9), 'Step 2 of 9');
+});
+
+test('the day column under the pointer is found by its sideways position', () => {
+  const boxes = [{ left: 0, right: 100 }, { left: 100, right: 200 }, { left: 200, right: 300 }];
+  equal(indexAtX(0, boxes), 0);
+  equal(indexAtX(100, boxes), 1);
+  equal(indexAtX(299, boxes), 2);
+  equal(indexAtX(300, boxes), -1);
+  equal(indexAtX(-5, boxes), -1);
+  equal(indexAtX(50, []), -1);
+});
+
+const practice = { id: 'a1', type: 'bout', date: '2026-12-01', time: '18:00', mins: 90, location: 'Club, Room 2', notes: 'Bring; the mask', done: false };
+
+test('calendar events: a timed session ends after its length, an all-day one ends the next day', () => {
+  equal(eventTimes(practice), { allDay: false, start: '20261201T180000', end: '20261201T193000' });
+  equal(eventTimes({ ...practice, mins: 0 }).end, '20261201T190000');
+  equal(eventTimes({ ...practice, time: '23:30', mins: 60 }).end, '20261202T003000');
+  equal(eventTimes({ ...practice, time: '' }), { allDay: true, start: '20261201', end: '20261202' });
+});
+
+test('calendar file text is escaped and long lines are folded', () => {
+  equal(escapeIcsText('a, b; c\\d\ne'), 'a\\, b\\; c\\\\d\\ne');
+  const folded = foldLine('X'.repeat(200));
+  equal(folded.split('\r\n').every((line) => line.length <= 73), true);
+  equal(folded.replaceAll('\r\n ', ''), 'X'.repeat(200));
+});
+
+test('the calendar file has one event per session with a steady id', () => {
+  const file = buildCalendar([practice, { ...practice, id: 'a2', time: '', location: '', notes: '' }], '20261130T120000Z');
+  equal(file.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0'), true);
+  equal(file.endsWith('END:VCALENDAR\r\n'), true);
+  equal(file.split('BEGIN:VEVENT').length - 1, 2);
+  equal(file.includes('UID:a1@en-garde'), true);
+  equal(file.includes('DTSTART:20261201T180000'), true);
+  equal(file.includes('DTSTART;VALUE=DATE:20261201'), true);
+  equal(file.includes('SUMMARY:Fencing: Bouting'), true);
+  equal(file.includes('LOCATION:Club\\, Room 2'), true);
+});
+
+test('only upcoming sessions that are not done go in the file, soonest first', () => {
+  const list = [
+    { ...practice, id: 'old', date: '2026-11-20' },
+    { ...practice, id: 'done', date: '2026-12-02', done: true },
+    { ...practice, id: 'late', date: '2027-03-01' },
+    { ...practice, id: 'b', date: '2026-12-05', time: '09:00' },
+    { ...practice, id: 'a', date: '2026-12-05', time: '08:00' },
+  ];
+  equal(sessionsToExport(list, '2026-11-30', 28).map((s) => s.id), ['a', 'b']);
+  equal(sessionsToExport(list, '2026-11-30', null).map((s) => s.id), ['a', 'b', 'late']);
+});
+
+test('the Google Calendar link carries the title, times, place and notes', () => {
+  const link = new URL(googleCalendarUrl(practice));
+  equal(link.origin + link.pathname, 'https://calendar.google.com/calendar/render');
+  equal(link.searchParams.get('text'), 'Fencing: Bouting');
+  equal(link.searchParams.get('dates'), '20261201T180000/20261201T193000');
+  equal(link.searchParams.get('location'), 'Club, Room 2');
+  equal(link.searchParams.get('details'), 'Bring; the mask');
 });
 
 const failures = results.filter((r) => r.error);

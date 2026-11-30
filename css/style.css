@@ -481,6 +481,9 @@ textarea { min-height: 76px; resize: vertical; }
   cursor: pointer;
 }
 .tg-block { user-select: none; -webkit-user-select: none; cursor: grab; }
+.cal-cell .chip { user-select: none; -webkit-user-select: none; cursor: grab; position: relative; }
+.cal-cell .chip.dragging { cursor: grabbing; z-index: 6; box-shadow: 0 6px 14px rgba(40, 53, 43, .3); outline: 2px solid var(--c); }
+.cal-cell.drop-target { background: color-mix(in srgb, var(--sage) 28%, transparent); }
 .tg-anytime-cell .chip { user-select: none; -webkit-user-select: none; cursor: grab; touch-action: manipulation; position: relative; }
 .tg-anytime-cell .chip.dragging { cursor: grabbing; z-index: 6; box-shadow: 0 6px 14px rgba(40, 53, 43, .3); outline: 2px solid var(--c); }
 .tg-anytime-cell.drop-target { background: color-mix(in srgb, var(--sage) 28%, transparent); }
@@ -1191,3 +1194,6 @@ form h3 { font-size: 17px; }
 .tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .tour-gap { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+.calendar-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }

@@ -251,6 +251,11 @@ export function moveStart(startMinutes, deltaMinutes, durationMinutes, minStart,
   return Math.max(minStart, Math.min(snapped, maxEnd - durationMinutes));
 }
 
+// Which of the boxes (each with a `left` and `right`) the sideways position `x` is over, or -1.
+export function indexAtX(x, boxes) {
+  return boxes.findIndex((box) => x >= box.left && x < box.right);
+}
+
 export function minutesToTime(minutes) {
   return pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60);
 }

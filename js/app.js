@@ -35,6 +35,7 @@ import {
   findDuplicates,
   formatTime,
   hourRange,
+  indexAtX,
   layoutDay,
   makeId,
   minutesToTime,
@@ -51,6 +52,8 @@ import {
   visibleDays,
   weekStats,
 } from './schedule.js';
+import { googleCalendarUrl } from './calendar-export.js';
+import { initCalendarExport } from './calendar-export-ui.js';
 import { initTour } from './tour-ui.js';
 
 // What a new user sees until they fill in Settings: a blank name, no club and no rating.
@@ -301,6 +304,40 @@ function fitTimeViewToMonth() {
   $('#timeView').style.height = height + 'px';
 }
 
+// Set for a moment after dragging a session in the Month view, so letting go over a day does not
+// also open that day.
+let ignoreCellClick = false;
+
+// Lets a session in the Month view be dragged onto another day. The time stays the same.
+function enableMonthChipDrag(chip, session) {
+  const cellAt = (event) => document.elementsFromPoint(event.clientX, event.clientY).find((node) => node.classList?.contains('cal-cell'));
+  const highlight = (cell) => {
+    document.querySelectorAll('.cal-cell.drop-target').forEach((other) => other !== cell && other.classList.remove('drop-target'));
+    if (cell && cell.dataset.date !== session.date) cell.classList.add('drop-target');
+  };
+  const reset = () => {
+    chip.style.transform = '';
+    highlight(null);
+  };
+  makeDraggable(chip, {
+    move: (event, dx, dy) => {
+      chip.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+      highlight(cellAt(event));
+    },
+    drop: (event) => {
+      const target = cellAt(event)?.dataset.date;
+      reset();
+      ignoreCellClick = true;
+      setTimeout(() => { ignoreCellClick = false; }, 0);
+      if (!target || target === session.date) return;
+      const duplicates = findDuplicates(sessions, session, [target], session.id);
+      if (duplicates.length === 0) moveSessionToDay(session, target);
+      else askAboutDuplicate(session, target, duplicates[0].existing);
+    },
+    cancel: reset,
+  });
+}
+
 function renderMonth() {
   const anchor = parseIso(anchorIso);
   const viewYear = anchor.getFullYear();
@@ -329,11 +366,15 @@ function renderMonth() {
 
     for (const session of daySessions.slice(0, MAX_CHIPS_PER_DAY)) {
       const text = (session.time ? formatTime(session.time).replace(':00', '') + ' ' : '') + SESSION_TYPES[session.type].short;
-      cell.append(el('span', { class: 'chip type-' + session.type + (session.done ? ' done' : '') },
-        el('span', { class: 'chip-text', text })));
+      const chip = el('span', { class: 'chip type-' + session.type + (session.done ? ' done' : ''), 'data-id': session.id },
+        el('span', { class: 'chip-text', text }));
+      enableMonthChipDrag(chip, session);
+      cell.append(chip);
     }
     if (count > MAX_CHIPS_PER_DAY) cell.append(el('span', { class: 'more', text: '+' + (count - MAX_CHIPS_PER_DAY) + ' more' }));
-    cell.addEventListener('click', () => openDay(iso, '', cell));
+    cell.addEventListener('click', () => {
+      if (!ignoreCellClick) openDay(iso, '', cell);
+    });
     cells.push(cell);
   }
   $('#calGrid').replaceChildren(...cells);
@@ -394,7 +435,7 @@ function renderTimeGrid() {
       const hour = startHour + Math.floor((event.clientY - column.getBoundingClientRect().top) / calendarHourPx);
       openDay(iso, String(Math.min(hour, endHour - 1)).padStart(2, '0') + ':00');
     });
-    for (const item of layouts[index]) column.append(sessionBlock(item, iso, { startHour, endHour }));
+    for (const item of layouts[index]) column.append(sessionBlock(item, iso, { startHour, endHour }, days, index));
     if (iso === todayIso) {
       const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
       if (nowMinutes >= startHour * 60 && nowMinutes < endHour * 60) {
@@ -505,7 +546,7 @@ window.addEventListener('resize', () => {
 // details wrap onto a second line.
 const COMPACT_BLOCK_MINUTES = 45;
 
-function sessionBlock(item, iso, bounds) {
+function sessionBlock(item, iso, bounds, days, dayIndex) {
   const { startHour } = bounds;
   const { session } = item;
   const minutes = item.end - item.start;
@@ -520,7 +561,7 @@ function sessionBlock(item, iso, bounds) {
     type: 'button',
     'data-id': session.id,
     title: typeName + ', ' + formatTime(session.time) + (session.mins ? ', ' + session.mins + ' min' : '') + (session.location ? ', ' + session.location : ''),
-    'aria-label': SESSION_TYPES[session.type].label + ' at ' + formatTime(session.time) + ' on ' + longDate(iso) + '. Drag, or press the up and down arrow keys, to move it.',
+    'aria-label': SESSION_TYPES[session.type].label + ' at ' + formatTime(session.time) + ' on ' + longDate(iso) + '. Drag, or press the arrow keys, to move it to another time or day.',
   }, el('b', { text: typeName }), ' ', timeLabel);
   if (session.location && minutes >= 60) block.append(el('span', { class: 'tg-sub', text: session.location }));
   const positionAt = (start) => {
@@ -536,7 +577,7 @@ function sessionBlock(item, iso, bounds) {
     event.stopPropagation();
     if (!ignoreNextClick) openDay(iso);
   });
-  enableMoveWithinDay(block, item, bounds, {
+  enableMove(block, item, bounds, days, dayIndex, {
     preview: (start) => {
       positionAt(start);
       timeLabel.textContent = timeDetail(minutesToTime(start));
@@ -544,23 +585,30 @@ function sessionBlock(item, iso, bounds) {
     finished: (moved) => {
       ignoreNextClick = true;
       setTimeout(() => { ignoreNextClick = false; }, 0);
-      if (moved) moveSessionTo(session, moved);
+      if (moved) moveSessionTo(session, moved.start, moved.iso);
     },
   });
   return block;
 }
 
-// Saves a session's new start time and redraws, keeping its length.
-function moveSessionTo(session, startMinutes) {
-  session.time = minutesToTime(startMinutes);
-  persist();
-  renderAll();
-  focusSession(session.id);
+// Saves a session's new start time and day and redraws, keeping its length. If another session on
+// that day has exactly the same details, asks what to do first.
+function moveSessionTo(session, startMinutes, iso) {
+  const time = minutesToTime(startMinutes);
+  if (iso !== session.date) {
+    const duplicates = findDuplicates(sessions, { ...session, time }, [iso], session.id);
+    if (duplicates.length > 0) {
+      askAboutDuplicate(session, iso, duplicates[0].existing, time);
+      return;
+    }
+  }
+  moveSessionToDay(session, iso, time);
 }
 
-// Saves a session's new date (an all-day session has no time to change) and redraws.
-function moveSessionToDay(session, iso) {
+// Saves a session's new date (and time, when it has one) and redraws.
+function moveSessionToDay(session, iso, time = session.time) {
   session.date = iso;
+  session.time = time;
   persist();
   renderAll();
   focusSession(session.id);
@@ -571,34 +619,56 @@ function focusSession(id) {
   if (moved) moved.focus();
 }
 
-// Lets a session block be dragged up or down within its own day, keeping its length. The arrow
-// keys move it too. `hooks.preview(start)` shows the block at a new start while dragging, and
-// `hooks.finished(newStart)` runs on release (newStart is null if it did not move).
-function enableMoveWithinDay(block, item, bounds, hooks) {
+// Lets a session block be dragged up or down to a new time and sideways to another day in view,
+// keeping its length. The arrow keys move it too (up and down for time, left and right for day).
+// `hooks.preview(start)` shows the block at a new start while dragging, and `hooks.finished(moved)`
+// runs on release with `{ start, iso }`, or null if it did not move.
+function enableMove(block, item, bounds, days, dayIndex, hooks) {
   const { startHour, endHour } = bounds;
   const duration = item.end - item.start;
   const moveBy = (delta) => moveStart(item.start, delta, duration, startHour * 60, endHour * 60);
+  const columns = () => [...document.querySelectorAll('.tg-col')];
   let latest = item.start;
+  let target = dayIndex;
+
+  const showTarget = (index) => {
+    columns().forEach((column, position) => column.classList.toggle('drop-target', position === index && index !== dayIndex));
+  };
+  const reset = () => {
+    block.style.transform = '';
+    showTarget(-1);
+    hooks.preview(item.start);
+    latest = item.start;
+    target = dayIndex;
+  };
 
   makeDraggable(block, {
     move: (event, dx, dy) => {
       latest = moveBy((dy * 60) / calendarHourPx);
+      const boxes = columns().map((column) => column.getBoundingClientRect());
+      const over = indexAtX(event.clientX, boxes);
+      target = over === -1 ? dayIndex : over;
+      block.style.transform = target === dayIndex ? '' : 'translateX(' + (boxes[target].left - boxes[dayIndex].left) + 'px)';
+      showTarget(target);
       hooks.preview(latest);
     },
     drop: () => {
-      hooks.finished(latest === item.start ? null : latest);
-      latest = item.start;
+      const moved = latest !== item.start || target !== dayIndex ? { start: latest, iso: days[target] } : null;
+      reset();
+      hooks.finished(moved);
     },
-    cancel: () => {
-      hooks.preview(item.start);
-      latest = item.start;
-    },
+    cancel: reset,
   });
   block.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
-    const next = moveBy(event.key === 'ArrowUp' ? -MOVE_STEP_MINUTES : MOVE_STEP_MINUTES);
-    if (next !== item.start) hooks.finished(next);
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const next = moveBy(event.key === 'ArrowUp' ? -MOVE_STEP_MINUTES : MOVE_STEP_MINUTES);
+      if (next !== item.start) hooks.finished({ start: next, iso: days[dayIndex] });
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      const side = dayIndex + (event.key === 'ArrowLeft' ? -1 : 1);
+      if (side >= 0 && side < days.length) hooks.finished({ start: item.start, iso: days[side] });
+    }
   });
 }
 
@@ -607,8 +677,8 @@ const moveDuplicateDialog = $('#moveDuplicateDialog');
 let pendingMove = null;
 
 // Asks whether to replace the identical session(s) already on `targetIso` or keep both.
-function askAboutDuplicate(session, targetIso, existing) {
-  pendingMove = { session, targetIso, existing };
+function askAboutDuplicate(session, targetIso, existing, time = session.time) {
+  pendingMove = { session, targetIso, existing, time };
   const detail = [SESSION_TYPES[session.type].label, session.mins ? session.mins + ' min' : '', session.location].filter(Boolean).join(' · ');
   const many = existing.length > 1 ? ' (' + existing.length + ' identical sessions)' : '';
   $('#moveDuplicateText').textContent = longDate(targetIso) + ' already has a session with exactly the same details: '
@@ -617,11 +687,11 @@ function askAboutDuplicate(session, targetIso, existing) {
 }
 
 function finishPendingMove(replace) {
-  const { session, targetIso, existing } = pendingMove;
+  const { session, targetIso, existing, time } = pendingMove;
   pendingMove = null;
   moveDuplicateDialog.close();
   if (replace) sessions = sessions.filter((s) => !existing.some((e) => e.id === s.id));
-  moveSessionToDay(session, targetIso);
+  moveSessionToDay(session, targetIso, time);
 }
 
 $('#moveDuplicateKeep').addEventListener('click', () => finishPendingMove(false));
@@ -654,10 +724,7 @@ function anyTimeChip(session, days, dayIndex) {
   const dayCells = () => [...document.querySelectorAll('.tg-anytime-cell')];
   const dayColumns = () => [...document.querySelectorAll('.tg-col')];
   // Which day column the pointer is over (by its sideways position), or -1 if none.
-  const dayAt = (x) => dayCells().findIndex((cell) => {
-    const box = cell.getBoundingClientRect();
-    return x >= box.left && x < box.right;
-  });
+  const dayAt = (x) => indexAtX(x, dayCells().map((cell) => cell.getBoundingClientRect()));
   const highlight = (target) => {
     dayCells().forEach((cell, index) => cell.classList.toggle('drop-target', index === target && target !== dayIndex));
     dayColumns().forEach((column, index) => column.classList.toggle('drop-target', index === target && target !== dayIndex));
@@ -828,6 +895,7 @@ function sessionCard(session) {
         writeReflection(session);
       },
     }),
+    el('a', { class: 'btn ghost small', href: googleCalendarUrl(session), target: '_blank', rel: 'noopener', text: 'Add to Google Calendar' }),
     el('button', { class: 'btn ghost small', type: 'button', text: 'Edit', onclick: () => openForm(session) }),
     el('button', {
       class: 'btn danger small',
@@ -1355,4 +1423,5 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) renderTodayTray();
 });
 showPage();
+initCalendarExport(() => sessions);
 initTour();
