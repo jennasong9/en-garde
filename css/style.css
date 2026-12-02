@@ -39,6 +39,32 @@
   --strength: #c19a4f;
   --rest: #8d9a90;
   --other: #8b7fa8;
+
+  /* The colors a session type can be given (js/color-choices.js). */
+  --swatch-steel: #6f8fa3;
+  --swatch-olive: #8a9a55;
+  --swatch-brick: #b5706a;
+  --swatch-teal: #4f9c93;
+  --swatch-gold: #c19a4f;
+  --swatch-stone: #8d9a90;
+  --swatch-lavender: #8b7fa8;
+  --swatch-pink: #c7809f;
+  --swatch-orange: #c97a47;
+  --swatch-indigo: #5d6cab;
+  --swatch-brown: #8f6f58;
+  --swatch-forest: #4f8458;
+
+  /* The colors a goal tag can be given. */
+  --note-lavender-pin: #a995d8; --note-lavender-paper: #e9e1fa;
+  --note-peach-pin: #e6967a; --note-peach-paper: #fde3d8;
+  --note-sky-pin: #7fb0dc; --note-sky-paper: #dcebfa;
+  --note-butter-pin: #e0bf55; --note-butter-paper: #fbf0cb;
+  --note-mint-pin: #72bf9c; --note-mint-paper: #d8f2e6;
+  --note-rose-pin: #dc8aa6; --note-rose-paper: #fadfe8;
+  --note-aqua-pin: #63bcc4; --note-aqua-paper: #d5f1f3;
+  --note-sage-pin: #98b077; --note-sage-paper: #e6eed8;
+  --note-lilac-pin: #c48fcb; --note-lilac-paper: #f4e0f6;
+  --note-sand-pin: #bfa27e; --note-sand-paper: #f0e6d8;
 }
 
 /* Dark mode keeps the sage-green look: deep green-greys, lighter sage accents. */
@@ -79,6 +105,30 @@
   --strength: #d4ae63;
   --rest: #9fada2;
   --other: #a597c2;
+
+  --swatch-steel: #7ea3b8;
+  --swatch-olive: #a2b36b;
+  --swatch-brick: #cb8780;
+  --swatch-teal: #6bb8ae;
+  --swatch-gold: #d4ae63;
+  --swatch-stone: #9fada2;
+  --swatch-lavender: #a597c2;
+  --swatch-pink: #d89ab5;
+  --swatch-orange: #dd9663;
+  --swatch-indigo: #8b99d6;
+  --swatch-brown: #b5957d;
+  --swatch-forest: #76ac7f;
+
+  --note-lavender-pin: #b6a4e6; --note-lavender-paper: #3b3452;
+  --note-peach-pin: #f0a487; --note-peach-paper: #4b3129;
+  --note-sky-pin: #8dbbe6; --note-sky-paper: #263a4d;
+  --note-butter-pin: #e8c862; --note-butter-paper: #453f23;
+  --note-mint-pin: #83cfac; --note-mint-paper: #223f33;
+  --note-rose-pin: #e89bb6; --note-rose-paper: #4a2c38;
+  --note-aqua-pin: #75ccd3; --note-aqua-paper: #214044;
+  --note-sage-pin: #abc28a; --note-sage-paper: #333f27;
+  --note-lilac-pin: #d3a1da; --note-lilac-paper: #43304a;
+  --note-sand-pin: #cfb391; --note-sand-paper: #413729;
 }
 
 /* Color schemes other than sage. Each one only picks a hue (--hue); every green-grey above is
@@ -397,13 +447,13 @@ textarea { min-height: 76px; resize: vertical; }
 .chip.done .chip-text { text-decoration: line-through; opacity: .7; }
 .more { font-size: 11px; color: var(--text-dim); padding-left: 2px; }
 
-.type-footwork { --c: var(--footwork); }
-.type-blade { --c: var(--blade); }
-.type-bout { --c: var(--bout); }
-.type-tournament { --c: var(--tournament); }
-.type-strength { --c: var(--strength); }
-.type-rest { --c: var(--rest); }
-.type-other { --c: var(--other); }
+.type-footwork { --c: var(--type-footwork, var(--footwork)); }
+.type-blade { --c: var(--type-blade, var(--blade)); }
+.type-bout { --c: var(--type-bout, var(--bout)); }
+.type-tournament { --c: var(--type-tournament, var(--tournament)); }
+.type-strength { --c: var(--type-strength, var(--strength)); }
+.type-rest { --c: var(--type-rest, var(--rest)); }
+.type-other { --c: var(--type-other, var(--other)); }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .filter-chip {
@@ -545,14 +595,10 @@ textarea { min-height: 76px; resize: vertical; }
 .goal-filters .filter-chip:hover { filter: brightness(.96); background: var(--paper); }
 .goal-filters .filter-chip[aria-pressed="true"] { background: var(--paper); border-color: var(--pin); box-shadow: 0 0 0 2px var(--pin); font-weight: 700; color: var(--note-text); }
 .goal-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min, 250px), 100%), 1fr)); gap: 16px; padding: 12px 0 4px; align-items: start; }
-.goal-tag-technique { --pin: #a995d8; --paper: #e9e1fa; }
-.goal-tag-competition { --pin: #e6967a; --paper: #fde3d8; }
-.goal-tag-tactics { --pin: #7fb0dc; --paper: #dcebfa; }
-.goal-tag-fitness { --pin: #e0bf55; --paper: #fbf0cb; }
-:root[data-theme="dark"] .goal-tag-technique { --pin: #b6a4e6; --paper: #3b3452; }
-:root[data-theme="dark"] .goal-tag-competition { --pin: #f0a487; --paper: #4b3129; }
-:root[data-theme="dark"] .goal-tag-tactics { --pin: #8dbbe6; --paper: #263a4d; }
-:root[data-theme="dark"] .goal-tag-fitness { --pin: #e8c862; --paper: #453f23; }
+.goal-tag-technique { --pin: var(--tag-technique-pin, var(--note-lavender-pin)); --paper: var(--tag-technique-paper, var(--note-lavender-paper)); }
+.goal-tag-competition { --pin: var(--tag-competition-pin, var(--note-peach-pin)); --paper: var(--tag-competition-paper, var(--note-peach-paper)); }
+.goal-tag-tactics { --pin: var(--tag-tactics-pin, var(--note-sky-pin)); --paper: var(--tag-tactics-paper, var(--note-sky-paper)); }
+.goal-tag-fitness { --pin: var(--tag-fitness-pin, var(--note-butter-pin)); --paper: var(--tag-fitness-paper, var(--note-butter-paper)); }
 .goal-size { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
 .goal-card {
   position: relative;
@@ -1223,5 +1269,17 @@ form h3 { font-size: 17px; }
 .tour-gap { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 
-.calendar-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+.goal-foot { margin-top: 12px; }
+.calendar-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 12px; }
+.color-list { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; gap: 8px; }
+.color-row { border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--raised); }
+.color-row-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.color-row-toggle i { width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%; background: var(--c); }
+.color-row-name { flex: 1; font-weight: 600; }
+.color-row-value { color: var(--text-dim); font-size: 13px; }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; gap: 8px; padding: 4px 10px 12px; }
+.swatch { width: 40px; height: 40px; padding: 0; border: 3px solid var(--raised); border-radius: 50%; background: var(--dot); cursor: pointer; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.swatch.taken { display: grid; place-items: center; }
+.swatch.taken::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }

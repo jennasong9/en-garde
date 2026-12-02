@@ -23,6 +23,7 @@ import { firstUnfinishedIndex, formatClock, moveStep, stepCounter } from './runm
 import { BACKUP_VERSION, backupFileName, makeBackup, readBackup } from './backup.js';
 import { legacyKeyNames } from './storage.js';
 import { hideToast, placeToast, showToast } from './toast.js';
+import { GOAL_COLOR_SCHEME, SESSION_COLOR_SCHEME, giveColor, keyUsingColor, normalizeColors } from './color-choices.js';
 import { lookupUrl, parseFencerLink, parseOptionalFencerLink, readProfilePage } from './fencingtracker.js';
 import { defaultPlanName, mealsFromPlan, planSummary, snapshotPlan, validatePlanName } from './mealplans.js';
 import {
@@ -55,7 +56,7 @@ import {
   reportDays,
   weekLabel,
 } from './reportexport.js';
-import { MAX_GOAL_STEPS, addGoalStep, archiveClearDate, archiveWarnings, cleanGoalSteps, progressFromSteps, removeGoalStep, toggleGoalStep, archivedGoals, boardGoals, canArchive, dueStatus, expiredArchivedGoals, isUrgent, matchesTag, normalizeArchiveClearDays, normalizeCardSize, sortGoals, stepFromPosition, tapStep, validateGoal, visibleGoals } from './goals.js';
+import { TAGS, MAX_GOAL_STEPS, addGoalStep, archiveClearDate, archiveWarnings, cleanGoalSteps, progressFromSteps, removeGoalStep, toggleGoalStep, archivedGoals, boardGoals, canArchive, dueStatus, expiredArchivedGoals, isUrgent, matchesTag, normalizeArchiveClearDays, normalizeCardSize, sortGoals, stepFromPosition, tapStep, validateGoal, visibleGoals } from './goals.js';
 import { renderFocusStrip } from './focus-strip.js';
 import { planAsSheet, planAsText, planDays } from './mealexport.js';
 import { DEFAULT_REMINDERS, dueMeals, mealReminderText, normalizeReminders, normalizeSent, waterDue, waterReminderText } from './reminders.js';
@@ -2392,6 +2393,40 @@ test('a reminder pop-up stays on the page when the dialog it was showing in clos
     hideToast();
     dialog.remove();
   }
+});
+
+// ---------- session type and goal tag colors ----------
+const sessionColors = (saved) => normalizeColors(SESSION_COLOR_SCHEME, saved);
+
+test('every session type and goal tag starts with its own default color', () => {
+  for (const [scheme, kinds] of [[SESSION_COLOR_SCHEME, SESSION_TYPES], [GOAL_COLOR_SCHEME, TAGS]]) {
+    const colors = normalizeColors(scheme, null);
+    equal(colors, scheme.defaults);
+    equal(Object.keys(colors).sort(), Object.keys(kinds).sort());
+    equal(new Set(Object.values(colors)).size, Object.keys(kinds).length);
+  }
+});
+
+test('a free color can be taken without changing the others', () => {
+  const colors = sessionColors(null);
+  equal(giveColor(SESSION_COLOR_SCHEME, colors, 'bout', 'pink'), { ...colors, bout: 'pink' });
+  equal(giveColor(SESSION_COLOR_SCHEME, colors, 'bout', 'plaid'), colors);
+  equal(keyUsingColor(colors, 'bout', colors.blade), 'blade');
+  equal(keyUsingColor(colors, 'bout', colors.bout), null);
+});
+
+test('taking a color another one is using swaps the two', () => {
+  const colors = normalizeColors(GOAL_COLOR_SCHEME, null);
+  equal(giveColor(GOAL_COLOR_SCHEME, colors, 'fitness', colors.tactics), { ...colors, fitness: colors.tactics, tactics: colors.fitness });
+});
+
+test('damaged or repeated saved colors still give everything a different color', () => {
+  const colors = sessionColors({ footwork: 'olive', blade: 'olive', bout: 'nonsense' });
+  equal(colors.footwork, 'olive');
+  equal(colors.blade !== 'olive', true);
+  equal(colors.bout, 'brick');
+  equal(new Set(Object.values(colors)).size, Object.keys(SESSION_TYPES).length);
+  equal(Object.values(colors).every((color) => color in SESSION_COLOR_SCHEME.names), true);
 });
 
 const failures = results.filter((r) => r.error);

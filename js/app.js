@@ -1,3 +1,4 @@
+import { initColorChoices } from './color-choices-ui.js';
 import { burstConfetti } from './confetti.js';
 import { $, closeOnBackdropClick, el, formState, makeDraggable, protectUnsavedChanges } from './dom.js';
 import { showDialog } from './dialog-motion.js';
@@ -1341,6 +1342,7 @@ initFencerLinks();
 initProfileMenu();
 initTheme();
 initAccent();
+initColorChoices();
 initFont();
 initFoldableCards();
 initHelp();
