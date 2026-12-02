@@ -99,9 +99,13 @@ export function renderTodayTray() {
     el('div', { class: 'today-weeks' },
       el('a', { class: 'today-week', href: '#schedule', text: weekLine({ done: week.done, planned: week.planned, hours: week.hours }) }),
       el('a', { class: 'today-week', href: '#schedule', text: lastWeekLine(lastWeek) })));
+  // Only today's meals are counted; the list above may also show the next one from a later day.
+  const todayMeals = meals.filter((item) => item.daysAhead === 0).map((item) => item.meal);
   setFoldSummary('today', todayLine({
     sessionCount: todaySessions.length,
     doneCount: todaySessions.filter((session) => session.done).length,
+    mealCount: todayMeals.length,
+    preppedCount: todayMeals.filter((meal) => meal.prepped).length,
     glasses,
     goal,
   }));

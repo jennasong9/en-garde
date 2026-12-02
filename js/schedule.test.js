@@ -1638,10 +1638,11 @@ test('ticksForDone ticks every step when a session becomes done and none when it
 });
 
 // ---------- the Today box ----------
-test('todayLine says how many of today\'s sessions are done and the water so far', () => {
-  equal(todayLine({ sessionCount: 0, doneCount: 0, glasses: 0, goal: 8 }), 'No sessions today · 0 of 8 glasses');
-  equal(todayLine({ sessionCount: 1, doneCount: 1, glasses: 3, goal: 8 }), '1 of 1 session done · 3 of 8 glasses');
-  equal(todayLine({ sessionCount: 2, doneCount: 1, glasses: 8, goal: 8 }), '1 of 2 sessions done · 8 of 8 glasses');
+test('todayLine says how many of today\'s sessions are done, meals prepped and the water so far', () => {
+  const line = (sessionCount, doneCount, mealCount, preppedCount, glasses) => todayLine({ sessionCount, doneCount, mealCount, preppedCount, glasses, goal: 8 });
+  equal(line(0, 0, 0, 0, 0), 'No sessions today · No meals today · 0 of 8 glasses');
+  equal(line(1, 1, 1, 0, 3), '1 of 1 session done · 0 of 1 meal prepped · 3 of 8 glasses');
+  equal(line(2, 1, 3, 2, 8), '1 of 2 sessions done · 2 of 3 meals prepped · 8 of 8 glasses');
 });
 
 test('mealWhen gives the time today, then Tomorrow, then the weekday', () => {
@@ -2153,8 +2154,9 @@ test('glasses today never go above the goal, and a later goal that is higher sho
 });
 
 test('the water count says "glass" for a goal of one and "glasses" otherwise', () => {
-  equal(todayLine({ sessionCount: 0, doneCount: 0, glasses: 1, goal: 1 }), 'No sessions today \u00b7 1 of 1 glass');
-  equal(todayLine({ sessionCount: 0, doneCount: 0, glasses: 2, goal: 5 }), 'No sessions today \u00b7 2 of 5 glasses');
+  const nothing = { sessionCount: 0, doneCount: 0, mealCount: 0, preppedCount: 0 };
+  equal(todayLine({ ...nothing, glasses: 1, goal: 1 }), 'No sessions today \u00b7 No meals today \u00b7 1 of 1 glass');
+  equal(todayLine({ ...nothing, glasses: 2, goal: 5 }), 'No sessions today \u00b7 No meals today \u00b7 2 of 5 glasses');
 });
 
 const SAMPLE_DATA = { profile: { name: 'Jenna Song', weapon: 'Foil', club: 'Point Fencing Club', rating: 'B26' }, sessions: [{ id: 's1', date: '2026-11-30', type: 'blade' }], meals: [] };

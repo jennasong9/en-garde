@@ -4,10 +4,12 @@ import { DAY_NAMES, plannedMinutes, upcomingMeals } from './meals.js';
 
 const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
 
-// The one line shown when the Today box is folded, such as "1 of 2 sessions done · 3 of 8 glasses".
-export function todayLine({ sessionCount, doneCount, glasses, goal }) {
+// The one line shown when the Today box is folded, such as
+// "1 of 2 sessions done · 2 of 3 meals prepped · 3 of 8 glasses".
+export function todayLine({ sessionCount, doneCount, mealCount, preppedCount, glasses, goal }) {
   const sessions = sessionCount === 0 ? 'No sessions today' : doneCount + ' of ' + plural(sessionCount, 'session') + ' done';
-  return sessions + ' · ' + glasses + ' of ' + goal + (goal === 1 ? ' glass' : ' glasses');
+  const meals = mealCount === 0 ? 'No meals today' : preppedCount + ' of ' + plural(mealCount, 'meal') + ' prepped';
+  return sessions + ' · ' + meals + ' · ' + glasses + ' of ' + goal + (goal === 1 ? ' glass' : ' glasses');
 }
 
 // When the next meal is: its time if it is today (or just "Today" with no time), else "Tomorrow" or the weekday.
