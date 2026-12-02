@@ -22,6 +22,7 @@ import { MAX_PER_GROUP, searchAll } from './search.js';
 import { firstUnfinishedIndex, formatClock, moveStep, stepCounter } from './runmode.js';
 import { BACKUP_VERSION, backupFileName, makeBackup, readBackup } from './backup.js';
 import { legacyKeyNames } from './storage.js';
+import { hideToast, placeToast, showToast } from './toast.js';
 import { lookupUrl, parseFencerLink, parseOptionalFencerLink, readProfilePage } from './fencingtracker.js';
 import { defaultPlanName, mealsFromPlan, planSummary, snapshotPlan, validatePlanName } from './mealplans.js';
 import {
@@ -2372,6 +2373,25 @@ test('the Google Calendar link carries the title, times, place and notes', () =>
   equal(link.searchParams.get('dates'), '20261201T180000/20261201T193000');
   equal(link.searchParams.get('location'), 'Club, Room 2');
   equal(link.searchParams.get('details'), 'Bring; the mask');
+});
+
+// ---------- pop-up messages and dialogs ----------
+test('a reminder pop-up stays on the page when the dialog it was showing in closes', () => {
+  const dialog = document.body.appendChild(document.createElement('dialog'));
+  try {
+    showToast('Time for water.');
+    const toast = document.querySelector('.tip-toast');
+    dialog.showModal();
+    placeToast(dialog);
+    equal(toast.parentElement === dialog, true);
+    dialog.close();
+    placeToast();
+    equal(toast.parentElement === document.body, true);
+  } finally {
+    document.querySelector('.tip-toast')?.remove();
+    hideToast();
+    dialog.remove();
+  }
 });
 
 const failures = results.filter((r) => r.error);

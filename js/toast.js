@@ -19,6 +19,23 @@ export function hideToast() {
   if (finished) finished();
 }
 
+// An open dialog blocks everything outside it, so while one is open the toast has to sit inside it
+// to stay on top and clickable; when that dialog closes it has to move out again, or it would be
+// hidden with it. `opened` is a dialog that has just opened.
+export function placeToast(opened = null) {
+  if (!toast) return;
+  const current = toast.parentElement;
+  let home = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+  if (opened?.open) home = opened;
+  else if (current?.matches('dialog[open]')) home = current;
+  if (home !== current) home.append(toast);
+}
+
+new MutationObserver((changes) => {
+  const opened = changes.map((change) => change.target).filter((target) => target.matches('dialog[open]')).pop();
+  placeToast(opened);
+}).observe(document.documentElement, { subtree: true, attributeFilter: ['open'] });
+
 // `content` is a sentence, or a list of short steps. With `actionLabel` the pop-up gets a button
 // that calls `onAction` and puts the pop-up away. `onClose` runs whenever the pop-up goes away, and
 // `ms` is how long it stays.
@@ -44,9 +61,8 @@ export function showToast(content, { actionLabel = '', onAction = null, onClose 
     toast.append(button);
   }
   toast.addEventListener('click', hideToast);
-  // A pop-up that is open blocks everything outside it, so the toast goes inside it (when there is
-  // one) to stay on top and clickable.
-  (document.querySelector('dialog[open]') || document.body).append(toast);
+  document.body.append(toast);
+  placeToast();
   onHide = onClose;
   const shown = toast;
   requestAnimationFrame(() => requestAnimationFrame(() => shown.classList.add('show')));
