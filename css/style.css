@@ -897,13 +897,16 @@ form h3 { font-size: 17px; }
 
 /* ===== Phones ===== */
 @media (max-width: 640px) {
-  /* On phones the name gets the full width and the summary boxes go under it. */
-  .masthead { flex-wrap: wrap; }
-  .masthead-side { width: 100%; justify-content: flex-start; }
-  .today-tray { flex: 1 1 auto; }
+  /* On phones the search and Settings buttons share the name's row, and the Today box gets the
+     full width under them, so the header stays short. */
+  .masthead { flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+  .masthead-name { flex: 1 1 0; }
+  .masthead-side { display: contents; }
+  .masthead .today-tray { order: 1; flex: 1 0 100%; padding: 0 12px; }
+  .masthead .today-tray .fold-summary { margin: -6px 0 6px; }
   /* Nothing sits beside the name here, so the links would only push the page down; they stay in Settings. */
   .masthead-links { display: none; }
-  .page-nav { display: flex; width: 100%; }
+  .page-nav { display: flex; width: 100%; margin-bottom: 14px; }
   .page-link { flex: 1; justify-content: center; padding: 0 3px; font-size: 13.5px; }
   /* The mono letters are wider, so the five tabs need smaller type to fit one row. */
   :root[data-font="mono"] .page-link { font-size: 11px; letter-spacing: -0.02em; }
@@ -917,7 +920,7 @@ form h3 { font-size: 17px; }
   .goal-board[data-size="large"] .goal-card-name { font-size: 22px; }
   .nutrition-top { grid-template-columns: 1fr; }
   .macro-target { grid-template-columns: 110px 1fr; }
-  .page { padding-top: 16px; }
+  .page { padding-top: 10px; }
   /* On phones the heading gets its own row and the buttons (with the add button stretched) sit under it. */
   .calendar-head { flex-wrap: wrap; }
   .calendar-head > .calendar-nav { width: 100%; flex-wrap: wrap; }
@@ -927,7 +930,7 @@ form h3 { font-size: 17px; }
   #journalNav { display: flex; flex: 1 0 100%; }
   #journalNav .btn { flex: 1; }
   #journalNav[hidden] { display: flex !important; visibility: hidden; }
-  .masthead h1 { font-size: 24px; }
+  .masthead h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere; }
   .overview { grid-template-columns: 1fr; }
   .card { padding: 14px; }
   .cal-cell { min-height: 64px; padding: 4px 3px; gap: 3px; align-items: center; }
