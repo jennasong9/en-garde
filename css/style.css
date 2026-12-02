@@ -261,6 +261,11 @@ textarea { min-height: 76px; resize: vertical; }
 .fencer-links a { color: var(--sage-deep); font-weight: 700; text-decoration: none; }
 .fencer-links a:hover { text-decoration: underline; }
 .fencer-links .link-btn { min-height: 36px; padding: 0; font-size: 14px; }
+/* Under the name, the links fill the space beside the Today box, so they show only while it is open. */
+.masthead-name { min-width: 0; }
+.masthead-links { flex-direction: column; align-items: flex-start; gap: 0; margin: 4px 0 0; }
+.masthead-links a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+.masthead:has(.today-tray.collapsed) .masthead-links { display: none; }
 .tracker-help { margin: 0; color: var(--text-dim); font-size: 14px; }
 .masthead-side { display: flex; align-items: flex-start; gap: 14px; justify-content: flex-end; min-width: 0; }
 .settings-btn { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; border: 1px solid var(--sage); background: var(--surface); color: var(--sage-deep); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -850,6 +855,8 @@ form h3 { font-size: 17px; }
   .masthead { flex-wrap: wrap; }
   .masthead-side { width: 100%; justify-content: flex-start; }
   .today-tray { flex: 1 1 auto; }
+  /* Nothing sits beside the name here, so the links would only push the page down; they stay in Settings. */
+  .masthead-links { display: none; }
   .page-nav { display: flex; width: 100%; }
   .page-link { flex: 1; justify-content: center; padding: 0 3px; font-size: 13.5px; }
   /* The mono letters are wider, so the five tabs need smaller type to fit one row. */
@@ -1016,7 +1023,7 @@ form h3 { font-size: 17px; }
   .btn.small { min-height: 44px; }
   .link-btn.small { min-height: 44px; padding: 0 10px; }
   .icon-btn.small { width: 40px; height: 40px; }
-  .meal-day-toggle, .foldable .fold-title, .settings-fold .fold-title, .today-tray .fold-title, .archive-toggle, .done-toggle, .goal-card-actions, .fencer-links .link-btn, .tg-anytime > * { min-height: 44px; }
+  .meal-day-toggle, .foldable .fold-title, .settings-fold .fold-title, .today-tray .fold-title, .archive-toggle, .done-toggle, .goal-card-actions, .fencer-links .link-btn, .masthead-links a, .tg-anytime > * { min-height: 44px; }
   .today-row { min-height: 40px; }
   .today-week, .today-more { padding: 12px 0; }
   .help-btn, .meal-check { position: relative; }

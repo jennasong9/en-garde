@@ -19,18 +19,23 @@ function externalLink(href, text) {
   return el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text + ' ', el('span', { class: 'link-arrow', text: '↗' }));
 }
 
-// The links in Settings: their FencingTracker profile (once connected), then FencingTimeLive and
-// the USA Fencing dashboard and Tournament Browser, which are the same for everyone.
-function renderLink() {
+// Their FencingTracker profile (once connected), then FencingTimeLive and the USA Fencing
+// dashboard and Tournament Browser, which are the same for everyone.
+function buildLinks() {
   const timeLive = externalLink(FENCING_TIME_LIVE, 'Go to FencingTimeLive');
   const tracker = link === ''
     ? [el('button', { class: 'link-btn', type: 'button', text: 'Connect to FencingTracker', onclick: openDialog })]
     : [
       externalLink(link, 'My FencingTracker profile'),
     ];
-  $('#fencerLinks').replaceChildren(...tracker, timeLive,
+  return [...tracker, timeLive,
     externalLink(USA_FENCING_DASHBOARD, 'My USA Fencing dashboard'),
-    externalLink(USA_FENCING_TOURNAMENTS, 'USA Fencing Tournament Browser'));
+    externalLink(USA_FENCING_TOURNAMENTS, 'USA Fencing Tournament Browser')];
+}
+
+// The same links appear in Settings and under the name at the top of the page.
+function renderLink() {
+  for (const id of ['#fencerLinks', '#mastheadLinks']) $(id).replaceChildren(...buildLinks());
 }
 
 function openDialog() {
