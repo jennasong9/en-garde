@@ -653,6 +653,9 @@ textarea { min-height: 76px; resize: vertical; }
 .goal-step-error:empty { display: none; }
 .goal-card-actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-height: 36px; }
 .goal-card-actions .btn.small { background: var(--note-button); padding: 0 8px; font-size: 12px; }
+/* On the dark notes the plain button colors fade into the card, so the words are brighter. */
+:root[data-theme="dark"] .goal-card-actions .btn.ghost { color: var(--text); }
+:root[data-theme="dark"] .goal-card-actions .btn.danger { color: color-mix(in srgb, var(--clay) 60%, var(--text)); }
 .goal-card-confirm { font-size: 13px; }
 
 .fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s ease; }
@@ -916,6 +919,9 @@ form h3 { font-size: 17px; }
   .goal-board[data-size="small"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .goal-board[data-size="small"] .goal-card { padding: 12px 10px 8px 12px; gap: 6px; }
   .goal-board[data-size="small"] .goal-card-name { font-size: 15px; }
+  /* Two buttons share the width of a narrow card, instead of sitting as two round blobs. */
+  .goal-board[data-size="small"] .goal-card-actions .btn { flex: 1; }
+  .goal-board[data-size="small"] .goal-steps-toggle { padding: 0; }
   .goal-board[data-size="large"] .goal-card { padding: 22px 18px 16px 20px; gap: 12px; }
   .goal-board[data-size="large"] .goal-card-name { font-size: 22px; }
   .nutrition-top { grid-template-columns: 1fr; }

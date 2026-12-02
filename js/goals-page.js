@@ -325,7 +325,7 @@ function stepsSection(goal, goalSteps) {
     class: 'link-btn goal-steps-toggle',
     type: 'button',
     'aria-expanded': String(open),
-    text: (open ? '\u25be ' : '\u25b8 ') + (goalSteps.length === 0 ? 'Add small steps' : 'Steps \u00b7 ' + doneCount + ' of ' + goalSteps.length),
+    text: (open ? '\u25be ' : '\u25b8 ') + (goalSteps.length === 0 ? 'Add steps' : 'Steps \u00b7 ' + doneCount + ' of ' + goalSteps.length),
     onclick: () => {
       if (open) openedSteps.delete(goal.id);
       else openedSteps.add(goal.id);
