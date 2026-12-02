@@ -922,6 +922,14 @@ form h3 { font-size: 17px; }
   /* Two buttons share the width of a narrow card, instead of sitting as two round blobs. */
   .goal-board[data-size="small"] .goal-card-actions .btn { flex: 1; }
   .goal-board[data-size="small"] .goal-steps-toggle { padding: 0; }
+  /* The percent drops under the bars, so each bar is wide enough to tap. */
+  .goal-board[data-size="small"] .progress-row { flex-direction: column; align-items: stretch; gap: 0; }
+  .goal-board[data-size="small"] .progress-steps { gap: 2px; }
+  .goal-board[data-size="small"] .progress-pct { align-self: flex-end; }
+  /* Five color choices share the Settings box; each is as wide as its name needs, so "Lavender"
+     is not squeezed. */
+  .accent-options { gap: 4px; }
+  .accent-option { flex: 1 1 auto; padding: 0 6px; }
   .goal-board[data-size="large"] .goal-card { padding: 22px 18px 16px 20px; gap: 12px; }
   .goal-board[data-size="large"] .goal-card-name { font-size: 22px; }
   .nutrition-top { grid-template-columns: 1fr; }
