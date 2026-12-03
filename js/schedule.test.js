@@ -24,6 +24,7 @@ import { BACKUP_VERSION, backupFileName, makeBackup, readBackup } from './backup
 import { legacyKeyNames } from './storage.js';
 import { hideToast, placeToast, showToast } from './toast.js';
 import { GOAL_COLOR_SCHEME, SESSION_COLOR_SCHEME, giveColor, keyUsingColor, normalizeColors } from './color-choices.js';
+import { startsFolded } from './foldable-cards.js';
 import { lookupUrl, parseFencerLink, parseOptionalFencerLink, readProfilePage } from './fencingtracker.js';
 import { defaultPlanName, mealsFromPlan, planSummary, snapshotPlan, validatePlanName } from './mealplans.js';
 import {
@@ -2427,6 +2428,20 @@ test('damaged or repeated saved colors still give everything a different color',
   equal(colors.bout, 'brick');
   equal(new Set(Object.values(colors)).size, Object.keys(SESSION_TYPES).length);
   equal(Object.values(colors).every((color) => color in SESSION_COLOR_SCHEME.names), true);
+});
+
+// ---------- cards that start folded on phones ----------
+test('the Nutrition cards start folded on a phone and open on a laptop', () => {
+  for (const key of ['macros', 'hydration']) {
+    equal(startsFolded(key, { savedFolded: false, phone: true }), true);
+    equal(startsFolded(key, { savedFolded: false, phone: false }), false);
+  }
+  equal(startsFolded('nextUp', { savedFolded: false, phone: true }), false);
+});
+
+test('a card opened or folded by hand stays that way', () => {
+  equal(startsFolded('hydration', { choice: 'open', savedFolded: false, phone: true }), false);
+  equal(startsFolded('macros', { choice: 'folded', savedFolded: false, phone: false }), true);
 });
 
 const failures = results.filter((r) => r.error);
